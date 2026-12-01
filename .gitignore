@@ -1,0 +1,9 @@
+# Secrets and local state -- never commit these.
+huahua-agent.token
+huahua-agent.env
+*.log
+*.log.1
+__pycache__/
+*.pyc
+*.bak
+logs/
