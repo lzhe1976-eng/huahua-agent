@@ -58,6 +58,10 @@ All responses are JSON: `{"ok": true, ...}` or
 | `setup-hourly-check.ps1` | Creates the `HuaHuaAgentHourlyCheck` scheduled task (hourly, hidden). |
 | `run-hourly-check-hidden.vbs` | Hidden launcher for the hourly check (avoids a flashing console window). |
 | `huahua-agent.env.example` | Example config file (copy to `huahua-agent.env`). |
+| `requirements.txt` | PC-side dependencies (`pip install -r requirements.txt`). |
+| `tests/test_agent.py` | Cross-platform smoke test (see Testing). |
+| `.github/workflows/ci.yml` | CI: byte-compile + smoke test on every push. |
+| `CHANGELOG.md` | Version history. |
 
 No `.ps1` files are used for the installer itself. Inline PowerShell in the
 `.bat` files is PowerShell 5.1 syntax only, and every `powershell` call
@@ -66,8 +70,8 @@ carries `-ExecutionPolicy Bypass`.
 ## Requirements
 
 - **PC:** Windows 10/11, Python 3.11+ with `pywinauto`
-  (`pip install pywinauto`). OCR needs `rapidocr-onnxruntime`
-  (`pip install rapidocr-onnxruntime`).
+  (`pip install -r requirements.txt`). OCR needs `rapidocr-onnxruntime`
+  (included in `requirements.txt`).
 - **Remote access (optional):** Tailscale (or another private network) so
   the controller can reach the PC without opening ports.
 - **Controller:** any machine that can reach the PC over HTTP (Python 3
@@ -137,6 +141,25 @@ It backs the running copy up to `<remote-service>.bak`, pushes the new
 file (sha256-verified), restarts detached, and polls `/health` until the
 new version answers. If it never comes back, re-run with the `.bak` file
 to roll back.
+
+## Testing
+
+The cross-platform endpoints (health, run, files, auth, permission
+boundaries) are covered by a smoke test that needs no Windows desktop:
+
+```
+python3 tests/test_agent.py
+```
+
+It starts the service on a test port in a temp directory and checks
+every endpoint above, including that the Windows-only endpoints
+(`/uia_tree`, `/mouse`, `/send_keys`, `/idle`, `/ocr`) fail with a clean
+JSON error instead of crashing. GitHub Actions runs this plus a
+byte-compile on every push. A quick manual check needs no token file:
+
+```
+python3 huahua-agent-client.py health
+```
 
 ## What this does NOT do
 
