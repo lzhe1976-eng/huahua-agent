@@ -1,0 +1,9 @@
+# huahua-agent dependencies (Windows PC side).
+# The service itself is stdlib-only; these add the UI and OCR endpoints.
+# Install with: pip install -r requirements.txt
+
+# UI Automation, mouse and keyboard (Windows only).
+pywinauto>=0.6.8
+
+# Screen OCR, Chinese + English (Windows only; models download on first use).
+rapidocr-onnxruntime>=1.2.0
