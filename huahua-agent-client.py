@@ -7,7 +7,8 @@ Stdlib only. Reads the Bearer token from a local token file
 (default ./huahua-agent.token, or $HUAHUA_AGENT_TOKEN_FILE, or --token-file)
 and POSTs JSON to the service, printing pretty JSON.
 
-The token value is never printed.
+The token value is never printed. `health` needs no token file;
+every other endpoint requires one.
 
 Usage:
   python3 huahua-agent-client.py [--url URL] [--token-file PATH]
@@ -22,7 +23,6 @@ Examples:
 Exit codes: 0 when the service answered {"ok": true},
             1 when it answered {"ok": false} or an HTTP error,
             2 on usage errors (bad JSON, missing token file, ...).
-The token value is never printed.
 """
 
 import argparse
@@ -36,15 +36,21 @@ DEFAULT_URL = os.environ.get("HUAHUA_AGENT_URL", "http://127.0.0.1:8901")
 DEFAULT_TOKEN_FILE = os.path.join(os.getcwd(), "huahua-agent.token")
 
 
-def load_token(path):
+def load_token(path, required=True):
+    """Read the token file. When required=False (health check), a missing
+    or empty file just means 'no token' instead of an error."""
     try:
         with open(path, "r", encoding="utf-8") as f:
             token = f.read().strip()
     except OSError as exc:
+        if not required:
+            return None
         print("error: cannot read token file %s: %s" % (path, exc),
               file=sys.stderr)
         sys.exit(2)
     if not token:
+        if not required:
+            return None
         print("error: token file %s is empty" % path, file=sys.stderr)
         sys.exit(2)
     return token
@@ -89,9 +95,14 @@ def main():
 
     endpoint = args.endpoint.lstrip("/")
     url = args.url.rstrip("/") + "/" + endpoint
-    token = load_token(args.token_file)
+    # /health needs no token; every other endpoint does. When the token
+    # file is missing for a health check, just call without one.
+    needs_token = not (endpoint == "health" and not args.payload)
+    token = load_token(args.token_file, required=needs_token)
 
-    headers = {"Authorization": "Bearer " + token}
+    headers = {}
+    if token:
+        headers["Authorization"] = "Bearer " + token
     if endpoint == "health" and not args.payload:
         method, body = "GET", None
     else:
