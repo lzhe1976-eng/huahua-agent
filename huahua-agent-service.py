@@ -752,7 +752,7 @@ def handle_idle(payload):
     """v0.1.5: seconds since the last keyboard/mouse input (GetLastInputInfo).
     Returns idle_seconds and is_idle (idle >= 60s). Used before UI automation
     so scheduled jobs don't fight the user while they are using the PC: if they are
-    active, tell him first instead of silently proceeding or skipping.
+    active, tell the user first instead of silently proceeding or skipping.
     No pywinauto needed.
     """
     if os.name != "nt":
